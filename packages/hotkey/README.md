@@ -28,6 +28,19 @@ OOB features:
 
 The public API typings ([`hotkey.d.ts`](https://cdn.jsdelivr.net/npm/@spectreforge/sugarcube-hotkey/dist/hotkey.d.ts)) feature in-depth documentation for the plugin options.
 
+## Contents
+
+- [Installation](#installation)
+  - [Tweego](#tweego)
+  - [Twine](#twine)
+- [Usage](#usage)
+  - [Custom actions](#custom-actions)
+  - [Opting out](#opting-out)
+  - [Hint display](#hint-display)
+- [Localization](#localization)
+- [Theming](#theming)
+- [AI usage](#ai-usage)
+
 ## Installation
 
 The package ships three files in `dist/`:
@@ -165,3 +178,15 @@ afterwards.
 The settings dialog derives its colours from the surrounding text colour and
 can be adjusted via a few CSS custom properties which are documented at the top
 of `hotkey.css`.
+
+## AI usage
+
+Generative AI was used for the following parts of this package:
+
+- README: the initial draft was AI-generated and has been edited since. The
+  demo page is based on it.
+- UI strings: AI was used to correct the default English texts.
+- Menu icon: v0.3.0 shipped a contributed icon whose SVG source had been cleaned
+  up with AI. It has since been replaced by the original, optimised with SVGO.
+
+None of the plugin's code was written by generative AI.
