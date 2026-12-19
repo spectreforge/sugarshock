@@ -17,12 +17,17 @@
 	},
 	"license": "MIT",
 	"files": [
-		"dist"
+		"dist",
+		"dist-min"
 	],
 	"exports": {
 		".": {
 			"types": "./dist/hotkey.d.ts",
 			"default": "./dist/hotkey.js"
+		},
+		"./min": {
+			"types": "./dist/hotkey.d.ts",
+			"default": "./dist-min/hotkey.min.js"
 		},
 		"./hotkey.css": "./dist/hotkey.css"
 	},
@@ -33,6 +38,7 @@
 	},
 	"devDependencies": {
 		"@rollup/plugin-node-resolve": "^16.1.0",
+		"@rollup/plugin-terser": "^1.1.0",
 		"@rollup/plugin-typescript": "^12.4.0",
 		"@spectreforge/tiny-jsx2dom": "workspace:^",
 		"@types/node": "^24.19.5",

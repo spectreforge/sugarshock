@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 
 import { nodeResolve } from "@rollup/plugin-node-resolve";
+import terser from "@rollup/plugin-terser";
 import typescript from "@rollup/plugin-typescript";
 import { dts } from "rollup-plugin-dts";
 
@@ -27,25 +28,35 @@ ${readFileSync("banner.txt", "ascii")
  * Copyright 2026 io-spectre, MIT License
  */`;
 
+/** @type {import("rollup").OutputOptions} */
+const commonScriptOutput = {
+	format: "iife",
+	name: GLOBAL_NAME,
+	banner,
+	// export to global
+	footer: `globalThis.${GLOBAL_NAME} = ${GLOBAL_NAME};`,
+};
+
 /** @type {import("rollup").RollupOptions[]} */
 export default [
 	{
 		input: INPUT,
-		output: {
-			file: "dist/hotkey.js",
-			format: "iife",
-			name: GLOBAL_NAME,
-			banner,
-			// export to global
-			footer: `globalThis.${GLOBAL_NAME} = ${GLOBAL_NAME};`,
-		},
+		output: [
+			{
+				...commonScriptOutput,
+				file: "dist/hotkey.js",
+			},
+			{
+				...commonScriptOutput,
+				file: "dist-min/hotkey.min.js",
+				plugins: [terser()],
+			},
+		],
 		plugins: [
-			// inlines the JSX runtime
-			nodeResolve(),
+			nodeResolve(), // inlines the JSX runtime
 			typescript({
 				tsconfig: "tsconfig.json",
 				noEmit: false,
-				// the declarations are bundled by the second config
 				declaration: false,
 				isolatedDeclarations: false,
 				// type errors shouldn't interrupt the watch mode

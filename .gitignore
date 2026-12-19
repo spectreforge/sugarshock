@@ -2,6 +2,7 @@ tmp/
 # build output
 build/
 dist/
+dist-min/
 index.html
 offline-index.txt
 

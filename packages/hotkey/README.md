@@ -67,10 +67,16 @@ Include the plugin sources in your tweego invocation before your own:
 tweego -o index.html node_modules/@spectreforge/sugarcube-hotkey/dist src
 ```
 
+There's also a minified build of the JS bundle (29KiB vs 86KiB):
+
+```sh
+tweego -o index.html node_modules/@spectreforge/sugarcube-hotkey/dist-min src
+```
+
 ### Twine
 
 Copy the contents of
-[`hotkey.js`](https://cdn.jsdelivr.net/npm/@spectreforge/sugarcube-hotkey/dist/hotkey.js)
+[`hotkey.js`](https://cdn.jsdelivr.net/npm/@spectreforge/sugarcube-hotkey/dist/hotkey.js) (or the minified [`hotkey.min.js`](https://cdn.jsdelivr.net/npm/@spectreforge/sugarcube-hotkey/dist-min/hotkey.min.js))
 to the top of your Story JavaScript and
 [`hotkey.css`](https://cdn.jsdelivr.net/npm/@spectreforge/sugarcube-hotkey/dist/hotkey.css)
 into your Story Stylesheet.
