@@ -57,7 +57,7 @@ jobs:
       - name: Arrange files for GitHub Pages
         run: |
           mkdir -p _site/lib
-          mv -t _site index.html service-worker.js assets
+          mv -t _site index.html assets
           mv packages/hotkey/dist _site/lib/hotkey
           mv packages/hotkey/dist-min/hotkey.min.js _site/lib/hotkey/
       - name: Upload artifact
