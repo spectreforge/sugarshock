@@ -186,14 +186,14 @@ class HotkeyPlugin {
 			return;
 		}
 		const shortcut = deriveShortcut(e);
-		if (focusOwnsKey(e.target, shortcut)) {
-			return;
-		}
 		if (Dialog.isOpen()) {
 			if (this.#closeDialogOnEscape && shortcut === "Escape") {
 				Dialog.close();
 				e.preventDefault();
 			}
+			return;
+		}
+		if (focusOwnsKey(e.target, shortcut)) {
 			return;
 		}
 		if (noHotkeyPassage()) {
