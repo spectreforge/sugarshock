@@ -60,7 +60,7 @@ export const nodes: NodeLocalizer["nodes"] = (key, vars) => {
 			if (Object.hasOwn(vars, name)) {
 				return vars[name];
 			}
-			console.warn(`l10nStrings["${key}"]: unknown variable {${part}}`);
+			console.warn(`l10nStrings["${key}"]: unknown variable ${part}`);
 			return part;
 		})
 		.filter((part) => part !== "");
