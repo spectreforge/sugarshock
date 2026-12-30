@@ -50,12 +50,16 @@ Hotkey.initialize({
 }}}
 Shortcuts are physical keys ({{{KeyboardEvent.code}}}) with optional modifiers in the order {{{Meta+Ctrl+Alt+Shift}}}, e.g. {{{Ctrl+Shift+KeyS}}}. Browser and assistive technology shortcuts like <kbd>Tab</kbd> or <kbd>Ctrl</kbd>+<kbd>R</kbd> can't be bound.
 
-A {{{link-click}}} action clicks the first visible and enabled link marked with it:
+A {{{link-click}}} action clicks the first visible and enabled link or button marked with it:
 {{{
 <<hotlink-to "inventory" "Inventory">>
 <<hotlink-to "inventory" [[Inventory][$from = passage()]]>>
 <<hotlink "inventory">><<link "Inventory">>...<</link>><</hotlink>>
+<<hotlink "inventory">><<button "Inventory">>...<</button>><</hotlink>>
 }}}
+Simple button example:
+<<set _presses = 0>><<hotlink "demo-button">><<button "Press me">><<set _presses++>><<replace "#demo-button-presses">>_presses<</replace>><</button>><</hotlink>> Pressed <span id="demo-button-presses">0</span> time(s).
+
 All options are documented in {{{hotkey.d.ts}}}.
 
 !!!!Opting out

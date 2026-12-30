@@ -21,7 +21,7 @@ type NameType =
 	string | readonly [key: string, vars?: Dictionary<string, string>];
 
 /**
- * Allows binding a shortcut to click on a link in the page.
+ * Allows binding a shortcut to click on a link or button in the page.
  */
 export type LinkClickAction = {
 	type: "link-click";

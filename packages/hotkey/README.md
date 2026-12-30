@@ -136,8 +136,8 @@ All options are documented in `hotkey.d.ts`.
   element) from numbering
 - `implicitActions: false` option: no numbered links at all
 - `nohotkey-hint` passage tag: visually hide hotkey hints within this passage
-- `data-hotkey-nohint` attribute: hides the hint of a link (or all links within
-  the element)
+- `data-hotkey-nohint` attribute: hides the hint of a link or button (or all of
+  them within the element)
 
 ### Hint display
 

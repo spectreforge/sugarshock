@@ -8,34 +8,41 @@ import { splitCssWordList } from "./hotkey-utils";
 /**
  * Actions are attached to HTML elements via the `data-hotkey-action` attribute.
  *
- * The attribute may be located on the link itself or an ancestor. Use
- * {@link targetLinkOf} to retrieve the corresponding anchor element.
+ * The attribute may be located on the action target itself or an ancestor. Use
+ * {@link targetOf} to retrieve the corresponding action target.
  */
 const ACTION_SELECTOR = "[data-hotkey-action]";
 
+type ActionTarget = HTMLAnchorElement | HTMLButtonElement;
+type ActionTargets = Set<ActionTarget>;
+
 /**
  * Watches over the DOM, i.e maintains element attributes (including hints) and
- * handles link lookup for dispatching link-click actions.
+ * handles target lookup for dispatching link-click actions.
  */
-export class LinkTracker {
+export class ActionTargetTracker {
 	readonly #settings: HotkeySettings;
 
 	/**
-	 * Dispatches link re-indexing operations if changes to links, their disabled
-	 * state or action attributes are detected on the watched element (see constructor).
+	 * Dispatches re-indexing operations if changes to targets, their disabled
+	 * state or action attributes are detected on the watched element (see
+	 * constructor).
 	 *
-	 * @see {@link refreshLinkAttributes}
+	 * @see {@link refreshTargetAttributes}
 	 */
-	readonly #linkObserver = new MutationObserver((records) => {
+	readonly #targetObserver = new MutationObserver((records) => {
 		if (
 			records.some((record) =>
 				record.type === "attributes"
 					? record.attributeName === "data-hotkey-action" ||
-						record.target.nodeName === "A"
-					: hasLinkNode(record.addedNodes) || hasLinkNode(record.removedNodes),
+						record.attributeName === "disabled" ||
+						record.target.nodeName === "A" ||
+						record.target.nodeName === "BUTTON"
+					: hasTargetNode(record.addedNodes) ||
+						hasTargetNode(record.removedNodes),
 			)
 		) {
-			this.refreshLinkAttributes();
+			this.refreshTargetAttributes();
 		}
 	});
 
@@ -46,10 +53,10 @@ export class LinkTracker {
 	readonly #reportedOverflows = new Set<string>();
 
 	/**
-	 * Links we've touched so far. We keep track of them to avoid cleansing
+	 * Elements we've touched so far. We keep track of them to avoid cleansing
 	 * attributes manually placed by the author.
 	 */
-	#annotatedLinks = new Set<HTMLAnchorElement>();
+	#annotatedTargets = new Set<ActionTarget>();
 
 	#currentPassage: { name: string; content: HTMLElement } | null = null;
 
@@ -60,10 +67,10 @@ export class LinkTracker {
 		// catch changes to the UIBar which might get re-rendered with e.g.
 		// `UIBar.update` either in response to user actions or as an
 		// asynchronous/timed action.
-		this.#linkObserver.observe(document.body, {
+		this.#targetObserver.observe(document.body, {
 			subtree: true,
 			childList: true,
-			attributeFilter: ["data-hotkey-action", "aria-disabled"],
+			attributeFilter: ["data-hotkey-action", "disabled", "aria-disabled"],
 		});
 
 		// N.B. :passagerender is only triggered on jQuery :/
@@ -82,14 +89,14 @@ export class LinkTracker {
 	}
 	dispose(): void {
 		jQuery(document).off(":passagerender", this.#trackPassage);
-		this.#linkObserver.disconnect();
-		this.#linkObserver.takeRecords();
+		this.#targetObserver.disconnect();
+		this.#targetObserver.takeRecords();
 		this.#currentPassage &&
 			assignImplicitActions(this.#currentPassage.content, null);
-		for (const annotatedLink of this.#annotatedLinks) {
-			updateHint(this.#settings, annotatedLink, []);
+		for (const annotatedTarget of this.#annotatedTargets) {
+			updateAnnotation(this.#settings, annotatedTarget, []);
 		}
-		this.#annotatedLinks.clear();
+		this.#annotatedTargets.clear();
 	}
 
 	readonly #trackPassage = (ev: JQuery.PassageRenderingEvent) => {
@@ -97,16 +104,16 @@ export class LinkTracker {
 			name: ev.detail.passage.name,
 			content: ev.detail.content,
 		};
-		// Annotates the passage before it's attached, so that its links never show
-		// up without hints
-		this.refreshLinkAttributes();
+		// Annotates the passage before it's attached, so that its targets never
+		// show up without hints
+		this.refreshTargetAttributes();
 	};
 
 	/**
-	 * Re-annotates the links of the current passage and the explicit links
-	 * outside of it, e.g. after the hints or bindings changed.
+	 * Re-annotates the action targets of the current passage and the explicit
+	 * action targets outside of it, e.g. after the hints or bindings changed.
 	 */
-	refreshLinkAttributes(): void {
+	refreshTargetAttributes(): void {
 		const hotkeysEnabled = !noHotkeyPassage();
 
 		if (this.#currentPassage != null) {
@@ -126,37 +133,37 @@ export class LinkTracker {
 			}
 		}
 
-		this.#annotatedLinks = updateHints(
+		this.#annotatedTargets = updateAnnotations(
 			this.#settings,
-			this.#annotatedLinks,
+			this.#annotatedTargets,
 			this.#currentPassage?.content,
 			hotkeysEnabled,
 		);
 		// Prevent infinite recursive updates. Calling `assignImplicitActions`
 		// triggers the mutation observer which in turn calls this method.
-		this.#linkObserver.takeRecords();
+		this.#targetObserver.takeRecords();
 	}
 
-	findLink(actionId: string): HTMLAnchorElement | undefined {
+	findTarget(actionId: string): ActionTarget | undefined {
 		const candidates = document.querySelectorAll<HTMLElement>(
 			`[data-hotkey-action~="${CSS.escape(actionId)}"]`,
 		);
 
-		// take the first candidate whose link is reachable, visible, interactive
+		// take the first candidate whose target is reachable, visible, interactive
 		// (not `inert`) and not disabled.
 		// N.B. hints get assigned regardless of visibility and `inert` as they're
 		// hard to efficiently track.
 		for (const el of candidates) {
-			if (usableLinkActionIds(this.#settings, el).includes(actionId)) {
-				const link = targetLinkOf(el);
+			if (usableActionIds(this.#settings, el).includes(actionId)) {
+				const target = targetOf(el);
 				if (
-					link !== undefined &&
-					isReachable(this.#currentPassage?.content, link) &&
-					link.checkVisibility({ visibilityProperty: true }) &&
-					link.closest("[inert]") == null &&
-					!isDisabled(link)
+					target !== undefined &&
+					isReachable(this.#currentPassage?.content, target) &&
+					target.checkVisibility({ visibilityProperty: true }) &&
+					target.closest("[inert]") == null &&
+					!isDisabled(target)
 				) {
-					return link;
+					return target;
 				}
 			}
 		}
@@ -225,12 +232,12 @@ function assignImplicitActions(
 	return { numOverflowed: eligibleLinks.length - numbered.length };
 }
 
-function updateHints(
+function updateAnnotations(
 	settings: HotkeySettings,
-	previouslyAnnotated: Set<HTMLAnchorElement>,
+	previouslyAnnotated: ActionTargets,
 	passageEl: HTMLElement | undefined,
 	enabled: boolean,
-): Set<HTMLAnchorElement> {
+): ActionTargets {
 	const actionElements = new Set(
 		document.querySelectorAll<HTMLElement>(ACTION_SELECTOR),
 	);
@@ -241,56 +248,56 @@ function updateHints(
 		}
 	}
 
-	const annotatedLinks = new Set<HTMLAnchorElement>();
+	const annotatedTargets = new Set<ActionTarget>();
 	for (const el of actionElements) {
-		const link = targetLinkOf(el);
-		if (link === undefined || !isReachable(passageEl, link)) {
+		const target = targetOf(el);
+		if (target === undefined || !isReachable(passageEl, target)) {
 			continue;
 		}
-		updateHint(
+		updateAnnotation(
 			settings,
-			link,
-			// The keys of a disabled link do nothing, see `findLink`
-			enabled && !isDisabled(link) ? usableLinkActionIds(settings, el) : [],
+			target,
+			// The keys of a disabled target do nothing, see `findTarget`
+			enabled && !isDisabled(target) ? usableActionIds(settings, el) : [],
 		);
-		annotatedLinks.add(link);
+		annotatedTargets.add(target);
 	}
-	// E.g. a link which is no longer the first one in its `<<hotlink>>` container
-	// or a previously implicit link (see `assignImplicitActions`). The links of
-	// an outgoing passage keep their hints until they're gone to prevent visual
-	// jittering
-	for (const link of previouslyAnnotated) {
-		if (!annotatedLinks.has(link) && isReachable(passageEl, link)) {
-			updateHint(settings, link, []);
+	// E.g. an action target which is no longer the first one in its `<<hotlink>>`
+	// container or a previously implicit link (see `assignImplicitActions`). The
+	// targets of an outgoing passage keep their hints until they're gone to
+	// prevent visual jittering
+	for (const target of previouslyAnnotated) {
+		if (!annotatedTargets.has(target) && isReachable(passageEl, target)) {
+			updateAnnotation(settings, target, []);
 		}
 	}
 
-	return annotatedLinks;
+	return annotatedTargets;
 }
 
 /**
- * Retrieves the anchor element corresponding to the given element's
+ * Retrieves the anchor or button element corresponding to the given element's
  * `data-hotkey-action` attribute (see {@link ACTION_SELECTOR}).
  *
  * It might be the element itself or one of its descendants.
  */
-function targetLinkOf(el: Element): HTMLAnchorElement | undefined {
-	return el instanceof HTMLAnchorElement
+function targetOf(el: Element): ActionTarget | undefined {
+	return el instanceof HTMLAnchorElement || el instanceof HTMLButtonElement
 		? el
 		: Array.prototype.find.call(
-				el.getElementsByTagName("a"),
-				// weed out anchor elements wrapped in an action container
+				el.querySelectorAll<Element>("a, button"),
+				// weed out targets wrapped in an action container
 				// or having an action attribute themselves
-				(link: Element) => link.closest(ACTION_SELECTOR) === el,
+				(candidate) => candidate.closest(ACTION_SELECTOR) === el,
 			);
 }
 
 /**
- * Updates aria-keyshortcuts and hotkey-hint attributes on a link.
+ * Updates aria-keyshortcuts and hotkey-hint attributes on an action target.
  */
-function updateHint(
+function updateAnnotation(
 	settings: HotkeySettings,
-	link: HTMLElement,
+	target: HTMLElement,
 	actionIds: string[],
 ) {
 	const ariaShortcuts = actionIds
@@ -298,33 +305,34 @@ function updateHint(
 		.map(formatAriaKeyshortcut)
 		.filter((ariaShortcut) => ariaShortcut != null);
 
-	link.ariaKeyShortcuts = ariaShortcuts.join(" ") || null;
+	target.ariaKeyShortcuts = ariaShortcuts.join(" ") || null;
 
 	const hint =
 		actionIds.length > 0 ? settings.hintForActionId(actionIds[0]) : null;
 	// Unlike HiEv's Keyboard Links plugin we don't inject elements into the
-	// anchor element due to the fact that some interactive macros (e.g.
+	// target element due to the fact that some interactive macros (e.g.
 	// <<linkappend>>) copy the anchor element's content into other containers and
 	// we don't have a sane/robust way of tracking down those copies to remove the
 	// hints later on. Therefore we set the `data-hotkey-hint` attribute to the
 	// hint value and render it via CSS pseudo-elements. We leave it to the
-	// stylesheet to ensure that hints only get rendered on anchor elements as we
-	// don't track down stray hint attributes.
+	// stylesheet to ensure that hints only get rendered on anchor and button
+	// elements as we don't track down stray hint attributes.
 	if (hint != null) {
-		link.dataset["hotkeyHint"] = hint;
+		target.dataset["hotkeyHint"] = hint;
 	} else {
-		delete link.dataset["hotkeyHint"];
+		delete target.dataset["hotkeyHint"];
 	}
 }
 
 /**
- * Determines which actions are valid for the first anchor element in the given
- * HTML element (which might be the link itself). The rules basically boil down
- * to the mentioned action must be of type `link-click` and implicit actions are
- * only valid on implicit links, i.e. elements which have been marked with
- * `data-hotkey-implicit` to weed out attempts at explicitly assigning them.
+ * Determines which actions are valid for the first action target in the given
+ * HTML element (which might be the target itself). The rules basically boil
+ * down to the mentioned action must be of type `link-click` and implicit
+ * actions are only valid on implicit links, i.e. elements which have been
+ * marked with `data-hotkey-implicit` to weed out attempts at explicitly
+ * assigning them.
  */
-function usableLinkActionIds(
+function usableActionIds(
 	{ actions, implicitIds }: HotkeySettings,
 	{ dataset }: HTMLElement,
 ): string[] {
@@ -337,22 +345,24 @@ function usableLinkActionIds(
 }
 
 /**
- * Determines whether any node in the nodelist includes an anchor element in its tree.
+ * Determines whether any node in the nodelist includes an anchor or button
+ * element in its tree.
  */
-function hasLinkNode(nodeList: NodeList) {
+function hasTargetNode(nodeList: NodeList) {
 	return Array.prototype.some.call(nodeList, (node) => {
 		return (
 			node.nodeName === "A" ||
-			(node instanceof Element && node.querySelector("a") != null)
+			node.nodeName === "BUTTON" ||
+			(node instanceof Element && node.querySelector("a, button") != null)
 		);
 	});
 }
 
 /**
- * Mirrors SC's `ariaClick()` definition of a disabled element.
+ * Mirrors and extends SC's `ariaClick()` definition of a disabled element.
  */
-function isDisabled(link: Element) {
-	return link.ariaDisabled === "true";
+function isDisabled(target: Element) {
+	return target.ariaDisabled === "true" || target.matches(":disabled");
 }
 
 /**
