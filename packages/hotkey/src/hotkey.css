@@ -35,32 +35,38 @@
 
 /*
  * Rendering of the hint attribute; we use attributes to avoid modifying the
- * links content which can get copied by SC in some instances (see
+ * targets' content which can get copied by SC in some instances (see
  * `hotkey-link-tracker.ts` for rationale).
  *
  * SC's icons take `::after` on external links (and `[data-icon-after]`) with
  * `font-family: sc-icons !important`. I'm not joining a `!important` fig,
- * therefore we show the hint in front of those links.
+ * therefore we show the hint in front of the text in those cases.
  *
  * The plain style is the default; `data-hotkey-hints` on the root element
  * selects the other hint styles (see `HintStyle` in `hotkey-plugin.ts`).
  */
-a[data-hotkey-hint]:not(.link-external, [data-icon-after])::after,
-a[data-hotkey-hint]:is(.link-external, [data-icon-after])::before {
+:is(a, button)[data-hotkey-hint]:not(.link-external, [data-icon-after])::after,
+:is(a, button)[data-hotkey-hint]:is(.link-external, [data-icon-after])::before {
 	vertical-align: super;
 	/* screen readers are served by aria props => no alt text */
 	content: attr(data-hotkey-hint) / "";
-	/* set apart from the link text without competing with it */
-	color: color-mix(in srgb, currentColor 75%, transparent);
 	font-size: smaller;
 	/* don't balloon lines with hints */
 	line-height: 0;
 }
-/* keeps the hint from running into the link text, e.g. "Room 2" + "3" */
-a[data-hotkey-hint]:not(.link-external, [data-icon-after])::after {
+/*
+ * Soften link hints' impact on visual text flow. Still need to think about
+ * something to make button hints seem less obnoxious.
+ */
+a[data-hotkey-hint]:not(.link-external, [data-icon-after])::after,
+a[data-hotkey-hint]:is(.link-external, [data-icon-after])::before {
+	color: color-mix(in srgb, currentColor 75%, transparent);
+}
+/* keeps the hint from running into the text, e.g. "Room 2" + "3" */
+:is(a, button)[data-hotkey-hint]:not(.link-external, [data-icon-after])::after {
 	margin-inline-start: 0.15em;
 }
-a[data-hotkey-hint]:is(.link-external, [data-icon-after])::before {
+:is(a, button)[data-hotkey-hint]:is(.link-external, [data-icon-after])::before {
 	margin-inline-end: 0.15em;
 }
 
@@ -68,8 +74,14 @@ a[data-hotkey-hint]:is(.link-external, [data-icon-after])::before {
  * The selectors below mirror the ones above to leave SC's icons alone.
  */
 :root[data-hotkey-hints="brackets"] {
-	a[data-hotkey-hint]:not(.link-external, [data-icon-after])::after,
-	a[data-hotkey-hint]:is(.link-external, [data-icon-after])::before {
+	:is(a, button)[data-hotkey-hint]:not(
+			.link-external,
+			[data-icon-after]
+		)::after,
+	:is(a, button)[data-hotkey-hint]:is(
+			.link-external,
+			[data-icon-after]
+		)::before {
 		content: "[" attr(data-hotkey-hint) "]" / "";
 	}
 }
@@ -78,9 +90,9 @@ a[data-hotkey-hint]:is(.link-external, [data-icon-after])::before {
  * _Visually_ hides hotkey hints if...
  * - ...the `hidden` hint style is active
  * - ...the passage carries the `nohotkey-hint` tag (passage content only)
- * - ...the link or a parent carries the `data-hotkey-nohint` attribute
+ * - ...the link, button or a parent carries the `data-hotkey-nohint` attribute
  */
-a[data-hotkey-hint]:is(
+:is(a, button)[data-hotkey-hint]:is(
 		:root[data-hotkey-hints="hidden"] *,
 		.passage[data-tags~="nohotkey-hint"] *,
 		[data-hotkey-nohint],

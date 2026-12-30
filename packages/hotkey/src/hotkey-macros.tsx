@@ -1,4 +1,4 @@
-// SC macros for links with explicit actions.
+// SC macros for links and buttons with explicit actions.
 
 import type { HotkeySettings } from "./hotkey-settings";
 import {
@@ -18,9 +18,9 @@ Object.freeze(MACRO_ID);
  */
 export function registerMacros(settings: HotkeySettings): void {
 	// `<<hotlink "id">>...<</hotlink>>` wraps the contents in an element with a
-	// special HTML attribute specifying with which the first link element in the
-	// contents can be triggered. Further links are ignored (and also never get an
-	// implicit action assigned)
+	// special HTML attribute specifying with which the first link or button in
+	// the contents can be triggered. Further links and buttons are ignored (and
+	// links also never get an implicit action assigned)
 	Macro.add(MACRO_ID.LINK, {
 		tags: null,
 		handler() {
@@ -30,7 +30,7 @@ export function registerMacros(settings: HotkeySettings): void {
 			}
 			if (this.args.length > 1) {
 				return this.error(
-					"takes only the action ids, the link goes between the tags",
+					"takes only the action ids, the link or button goes between the tags",
 				);
 			}
 			const wrapper = (

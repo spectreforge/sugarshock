@@ -114,7 +114,7 @@ class HotkeyPlugin {
 		this.#hintStyleSetting = options.hintStyleSetting ?? true;
 		this.#initializeSugarCubeSettings(options);
 
-		this.#linkTracker.refreshLinkAttributes();
+		this.#linkTracker.refreshTargetAttributes();
 
 		document.addEventListener("keydown", this.#handleKeydown);
 		if (menuItem !== false) {
@@ -177,7 +177,7 @@ class HotkeyPlugin {
 		openSettingsDialog(localizer, this.#settings, {
 			onChange: () =>
 				Setting.setValue(SETTING_ID.BINDINGS, this.#settings.toJSON()),
-			onClose: () => this.#linkTracker.refreshLinkAttributes(),
+			onClose: () => this.#linkTracker.refreshTargetAttributes(),
 		});
 	};
 
@@ -207,10 +207,10 @@ class HotkeyPlugin {
 		const action = this.#settings.actions[actionId];
 		switch (action?.type) {
 			case "link-click": {
-				const link = this.#linkTracker.findLink(actionId);
-				if (link != null && (shortcut !== "Space" || !hasScrollRemaining())) {
+				const target = this.#linkTracker.findTarget(actionId);
+				if (target != null && (shortcut !== "Space" || !hasScrollRemaining())) {
 					e.preventDefault();
-					link.click();
+					target.click();
 				}
 				break;
 			}
