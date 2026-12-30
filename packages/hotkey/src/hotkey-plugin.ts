@@ -15,7 +15,7 @@ import {
 } from "./hotkey-passthrough";
 import * as localizer from "./hotkey-i18n";
 import { installDefaultStrings } from "./hotkey-l10n";
-import { LinkTracker } from "./hotkey-link-tracker";
+import { ActionTargetTracker } from "./hotkey-action-target-tracker";
 import { deregisterMacros, MACRO_ID, registerMacros } from "./hotkey-macros";
 import {
 	isVersionLess,
@@ -97,7 +97,7 @@ class HotkeyPlugin {
 	readonly #hintStyleSetting: boolean;
 	readonly #closeDialogOnEscape: boolean;
 	readonly #settings: HotkeySettings;
-	readonly #linkTracker: LinkTracker;
+	readonly #targetTracker: ActionTargetTracker;
 
 	constructor({ menuItem, closeDialogOnEscape, ...options }: Options) {
 		checkEnvironment();
@@ -109,12 +109,12 @@ class HotkeyPlugin {
 		this.#settings = new HotkeySettings(localizer, options);
 
 		registerMacros(this.#settings);
-		this.#linkTracker = new LinkTracker(this.#settings);
+		this.#targetTracker = new ActionTargetTracker(this.#settings);
 
 		this.#hintStyleSetting = options.hintStyleSetting ?? true;
 		this.#initializeSugarCubeSettings(options);
 
-		this.#linkTracker.refreshTargetAttributes();
+		this.#targetTracker.refreshTargetAttributes();
 
 		document.addEventListener("keydown", this.#handleKeydown);
 		if (menuItem !== false) {
@@ -131,7 +131,7 @@ class HotkeyPlugin {
 		if (this.#hintStyleSetting) {
 			nonDestructiveSettingDelete(SETTING_ID.HINT_STYLE);
 		}
-		this.#linkTracker.dispose();
+		this.#targetTracker.dispose();
 		deregisterMacros();
 	}
 
@@ -177,7 +177,7 @@ class HotkeyPlugin {
 		openSettingsDialog(localizer, this.#settings, {
 			onChange: () =>
 				Setting.setValue(SETTING_ID.BINDINGS, this.#settings.toJSON()),
-			onClose: () => this.#linkTracker.refreshTargetAttributes(),
+			onClose: () => this.#targetTracker.refreshTargetAttributes(),
 		});
 	};
 
@@ -207,7 +207,7 @@ class HotkeyPlugin {
 		const action = this.#settings.actions[actionId];
 		switch (action?.type) {
 			case "link-click": {
-				const target = this.#linkTracker.findTarget(actionId);
+				const target = this.#targetTracker.findTarget(actionId);
 				if (target != null && (shortcut !== "Space" || !hasScrollRemaining())) {
 					e.preventDefault();
 					target.click();

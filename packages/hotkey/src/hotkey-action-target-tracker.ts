@@ -20,7 +20,7 @@ type ActionTargets = Set<ActionTarget>;
  * Watches over the DOM, i.e maintains element attributes (including hints) and
  * handles target lookup for dispatching link-click actions.
  */
-export class LinkTracker {
+export class ActionTargetTracker {
 	readonly #settings: HotkeySettings;
 
 	/**
@@ -30,7 +30,7 @@ export class LinkTracker {
 	 *
 	 * @see {@link refreshTargetAttributes}
 	 */
-	readonly #linkObserver = new MutationObserver((records) => {
+	readonly #targetObserver = new MutationObserver((records) => {
 		if (
 			records.some((record) =>
 				record.type === "attributes"
@@ -67,7 +67,7 @@ export class LinkTracker {
 		// catch changes to the UIBar which might get re-rendered with e.g.
 		// `UIBar.update` either in response to user actions or as an
 		// asynchronous/timed action.
-		this.#linkObserver.observe(document.body, {
+		this.#targetObserver.observe(document.body, {
 			subtree: true,
 			childList: true,
 			attributeFilter: ["data-hotkey-action", "disabled", "aria-disabled"],
@@ -89,8 +89,8 @@ export class LinkTracker {
 	}
 	dispose(): void {
 		jQuery(document).off(":passagerender", this.#trackPassage);
-		this.#linkObserver.disconnect();
-		this.#linkObserver.takeRecords();
+		this.#targetObserver.disconnect();
+		this.#targetObserver.takeRecords();
 		this.#currentPassage &&
 			assignImplicitActions(this.#currentPassage.content, null);
 		for (const annotatedTarget of this.#annotatedTargets) {
@@ -141,7 +141,7 @@ export class LinkTracker {
 		);
 		// Prevent infinite recursive updates. Calling `assignImplicitActions`
 		// triggers the mutation observer which in turn calls this method.
-		this.#linkObserver.takeRecords();
+		this.#targetObserver.takeRecords();
 	}
 
 	findTarget(actionId: string): ActionTarget | undefined {
