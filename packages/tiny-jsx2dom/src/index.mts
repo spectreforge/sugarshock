@@ -5,4 +5,4 @@ export {
 	type JSX,
 	type PropsWithChildren,
 	type Runtime,
-} from "./core.mjs";
+} from "./core.mts";

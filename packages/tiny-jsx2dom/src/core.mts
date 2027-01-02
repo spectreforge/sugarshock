@@ -113,6 +113,14 @@ export type JsxFn = (
 	props: Props,
 	_key?: string,
 ) => JSX.Element;
+export type JsxDevFn = (
+	type: keyof JSX.IntrinsicElements | AnyComponent,
+	props: Props,
+	_key?: string,
+	_isStaticChildren?: boolean,
+	_source?: unknown,
+	_self?: unknown,
+) => JSX.Element;
 export type FragmentFn = (props: { children?: JSX.Children }) => JSX.Element;
 
 export type Runtime = { jsx: JsxFn; jsxs: JsxFn; Fragment: FragmentFn };
