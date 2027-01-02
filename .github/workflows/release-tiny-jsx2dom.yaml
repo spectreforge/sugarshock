@@ -1,0 +1,16 @@
+name: Publish @spectreforge/tiny-jsx2dom to npm
+
+on:
+  push:
+    tags: ["tiny-jsx2dom-v*"]
+
+permissions: {}
+
+jobs:
+  publish-npm:
+    uses: ./.github/workflows/publish-npm-package.yaml
+    permissions:
+      contents: read
+      id-token: write # trusted publishing (OIDC) and provenance
+    with:
+      package: tiny-jsx2dom

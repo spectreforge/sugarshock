@@ -19,6 +19,7 @@
 		"allowUnusedLabels": false,
 		"noUncheckedSideEffectImports": true,
 		"declaration": true,
-		"isolatedDeclarations": true
+		"isolatedDeclarations": true,
+		"rewriteRelativeImportExtensions": true
 	}
 }

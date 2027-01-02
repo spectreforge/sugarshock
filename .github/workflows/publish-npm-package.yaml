@@ -1,0 +1,102 @@
+name: Publish a package to npm
+
+# Called by the release-*.yaml workflows, which have to be triggered by a
+# `<package>-v<version>` tag. npm's trusted publishers are configured with the
+# file name of the calling workflow, not this one.
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: directory name below packages/, also the prefix of the release tags
+        required: true
+        type: string
+    outputs:
+      version:
+        description: the published version
+        value: ${{ jobs.build.outputs.version }}
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      version: ${{ steps.version.outputs.version }}
+      dist-tag: ${{ steps.version.outputs.dist-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable Corepack (non-Windows)
+        run: corepack enable
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".node-version"
+      # Only the newest stable release takes `latest`. npm rejects dist-tags
+      # which are valid semver ranges, hence no `v0.1` for older releases.
+      - name: Check the tag against the package version
+        id: version
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          name=$(node -p 'require(`./packages/${process.env.PACKAGE}/package.json`).name')
+          version=$(node -p 'require(`./packages/${process.env.PACKAGE}/package.json`).version')
+          if [[ $GITHUB_REF_NAME != "$PACKAGE-v$version" ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME doesn't match the package version $version"
+            exit 1
+          fi
+          if [[ $version == *-* ]]; then
+            dist_tag=next
+          else
+            newest=$(git ls-remote --tags --refs origin "$PACKAGE-v*" | sed "s|.*refs/tags/$PACKAGE-v||" | grep -v -e - | sort -V | tail -n 1)
+            if [[ $version == "$newest" ]]; then
+              dist_tag=latest
+            else
+              dist_tag="release-${version%.*}"
+            fi
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "dist-tag=$dist_tag" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: yarn install --immutable
+      - name: Build packages
+        run: yarn build-packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.package }}-dist
+          # the wildcard roots the artifact at the package directory, a plain
+          # `dist` would root it at the contents of `dist`
+          path: packages/${{ inputs.package }}/dist*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # trusted publishing (OIDC) and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable Corepack (non-Windows)
+        run: corepack enable
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".node-version"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.package }}-dist
+          path: packages/${{ inputs.package }}/
+      - name: Publish
+        env:
+          DIST_TAG: ${{ needs.build.outputs.dist-tag }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: yarn workspace "$NAME" npm publish --staged --provenance --access public --tag "$DIST_TAG"

@@ -1,6 +1,6 @@
-import { createRuntime, type FragmentFn, type JsxFn } from "./core.mjs";
+import { createRuntime, type FragmentFn, type JsxFn } from "./core.mts";
 
-export type { JSX } from "./core.mjs";
+export type { JSX } from "./core.mts";
 
 // this is a bit awkward, but isolatedDeclarations (TS9019) forces us into this pickle
 const globalRuntime = /* @__PURE__ */ createRuntime(globalThis.document);
