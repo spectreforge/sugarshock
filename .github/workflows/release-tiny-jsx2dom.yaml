@@ -14,3 +14,21 @@ jobs:
       id-token: write # trusted publishing (OIDC) and provenance
     with:
       package: tiny-jsx2dom
+
+  release:
+    needs: publish-npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.publish-npm.outputs.version }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          --repo "$GITHUB_REPOSITORY"
+          --draft
+          --verify-tag
+          --title "@spectreforge/tiny-jsx2dom v$VERSION"
+          $([[ $VERSION == *-* ]] && echo --prerelease)
